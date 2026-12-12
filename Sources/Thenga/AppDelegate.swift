@@ -1,20 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Main window whose minimise button can send it to the menu bar instead of the Dock.
-private final class MainWindow: NSWindow {
-    var onMiniaturizeToTray: (() -> Bool)?
-    override func miniaturize(_ sender: Any?) {
-        if onMiniaturizeToTray?() == true { return }
-        super.miniaturize(sender)
-    }
-}
-
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let model = AppModel.shared
     private var statusItem: NSStatusItem!
-    private var window: MainWindow?
+    private var window: NSWindow?
     private var settingsWindow: NSWindow?
     private var popover: NSPopover?
     private let lookupPanel = LookupPanelController()
@@ -61,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSApp.setActivationPolicy(.regular)
 
         if window == nil {
-            let w = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 620),
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: Self.minWindowSize),
                                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                backing: .buffered, defer: false)
             w.title = "Thenga"
@@ -71,17 +62,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             w.delegate = self
             w.setFrameAutosaveName("ThengaMain")
             if !w.setFrameUsingName("ThengaMain") { w.center() }
-            w.onMiniaturizeToTray = { [weak self] in
-                guard let self, self.model.minimizeToMenuBar else { return false }
-                self.sendToMenuBar()
-                return true
-            }
+            w.contentMinSize = Self.minWindowSize
             window = w
         }
         guard let window else { return }
         // The SwiftUI tree is built only while the window is visible.
         if window.contentViewController == nil {
-            window.contentViewController = NSHostingController(rootView: MainView(model: model))
+            // Keep the window's own size (only enforce SwiftUI's minimum); assigning a
+            // controller would otherwise shrink the window to the content's minimum size.
+            let frame = window.frame
+            let hosting = NSHostingController(rootView: MainView(model: model))
+            hosting.sizingOptions = [.minSize]
+            window.contentViewController = hosting
+            window.setFrame(frame, display: false)
         }
         if let word { model.query = ""; model.open(word) }
 
@@ -97,25 +90,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
-    /// Hide the window with a fade + shrink towards the menu bar and drop the Dock icon.
+    /// The window opens at its minimum size, which still fits the whole start screen.
+    private static let minWindowSize = NSSize(width: 760, height: 600)
+
+    /// Close button: fade the window out, keep the app in the menu bar and drop the Dock icon.
     private func sendToMenuBar() {
         guard let window else { return }
-        let start = window.frame
-        var target = start.insetBy(dx: start.width * 0.06, dy: start.height * 0.06)
-        if let button = statusItem.button, let bw = button.window {
-            let r = bw.convertToScreen(button.convert(button.bounds, to: nil))
-            target.origin.y += (r.minY - start.maxY) * 0.15
-            target.origin.x += (r.midX - start.midX) * 0.15
-        }
+        window.saveFrame(usingName: "ThengaMain")
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.25
+            ctx.duration = 0.2
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             window.animator().alphaValue = 0
-            window.animator().setFrame(target, display: true)
         }, completionHandler: {
             Task { @MainActor in
                 window.orderOut(nil)
-                window.setFrame(start, display: false)
                 window.alphaValue = 1
                 self.windowDidHide()
             }

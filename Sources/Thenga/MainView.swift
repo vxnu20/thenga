@@ -36,7 +36,7 @@ struct MainView: View {
             if let first = model.results.first { model.open(first.word) }
         }
         .navigationTitle("")
-        .frame(minWidth: 720, minHeight: 460)
+        .frame(minWidth: 760, minHeight: 600)
         .onAppear { searchFocused = true }
     }
 }
@@ -103,54 +103,60 @@ private struct WelcomeView: View {
     @State private var spin = 0.0
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                Spacer(minLength: 30)
-                SwayingPalm(size: 128)
-                VStack(spacing: 6) {
-                    Text("Thenga")
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
-                    Text("English ⇄ മലയാളം  ·  \(ThengaDictionary.shared.wordCount.formatted()) words")
-                        .font(.title3).foregroundStyle(.secondary)
-                }
-
-                if let wotd {
-                    Button { model.open(wotd.word) } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Label("Word of the day", systemImage: "sun.max.fill")
-                                    .font(.caption.weight(.semibold)).textCase(.uppercase)
-                                    .foregroundStyle(.orange)
-                                Spacer()
-                                Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
-                            }
-                            Text(wotd.word).font(.system(size: 26, weight: .semibold, design: .serif))
-                            Text(wotd.groups.flatMap(\.meanings).prefix(4).joined(separator: " · "))
-                                .font(.title3).foregroundStyle(.secondary).lineLimit(2)
-                        }
-                        .padding(20)
-                        .frame(maxWidth: 420, alignment: .leading)
-                        .glassCard(cornerRadius: 20, interactive: true)
-                    }
-                    .buttonStyle(.plain)
-                    .transition(.blurReplace)
-                    .id(wotd.id)
-                }
-
-                Button {
-                    withAnimation(.spring(duration: 0.5)) { spin += 360; wotd = ThengaDictionary.shared.randomWord() }
-                } label: {
-                    Label("Surprise me", systemImage: "shuffle")
-                        .rotationEffect(.degrees(spin))
-                }
-                .controlSize(.large)
-                .buttonStyle(.bordered)
-
-                HotKeyHint(model: model).padding(.top, 8)
-                Spacer(minLength: 30)
+        GeometryReader { geo in
+            ScrollView {
+                content
+                    .padding(24)
+                    // Centre vertically; scroll only if the window is smaller than the content.
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
-            .frame(maxWidth: .infinity)
-            .padding()
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 18) {
+            SwayingPalm(size: 108)
+            VStack(spacing: 6) {
+                Text("Thenga")
+                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                Text("English ⇄ മലയാളം  ·  \(ThengaDictionary.shared.wordCount.formatted()) words")
+                    .font(.title3).foregroundStyle(.secondary)
+            }
+
+            if let wotd {
+                Button { model.open(wotd.word) } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("Word of the day", systemImage: "sun.max.fill")
+                                .font(.caption.weight(.semibold)).textCase(.uppercase)
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
+                        }
+                        Text(wotd.word).font(.system(size: 26, weight: .semibold, design: .serif))
+                        Text(wotd.groups.flatMap(\.meanings).prefix(4).joined(separator: " · "))
+                            .font(.title3).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: 420, alignment: .leading)
+                    .glassCard(cornerRadius: 20, interactive: true)
+                }
+                .buttonStyle(.plain)
+                .transition(.blurReplace)
+                .id(wotd.id)
+            }
+
+            Button {
+                withAnimation(.spring(duration: 0.5)) { spin += 360; wotd = ThengaDictionary.shared.randomWord() }
+            } label: {
+                Label("Surprise me", systemImage: "shuffle")
+                    .rotationEffect(.degrees(spin))
+            }
+            .controlSize(.large)
+            .buttonStyle(.bordered)
+
+            HotKeyHint(model: model).padding(.top, 4)
         }
     }
 }

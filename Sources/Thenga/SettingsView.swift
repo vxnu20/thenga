@@ -25,7 +25,6 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Menu bar") {
-                Toggle("Minimise to menu bar", isOn: $model.minimizeToMenuBar)
                 Toggle("Hide Dock icon when the window is closed", isOn: $model.hideDockWhenClosed)
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, v in model.launchAtLogin = v; launchAtLogin = model.launchAtLogin }

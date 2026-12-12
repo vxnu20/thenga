@@ -16,7 +16,7 @@
 - **Fast search.** Search English words as you type. Type Malayalam (മലയാളം) to find the English words for it.
 - **Look up any selection.** Select a word in any app and press **⌃⌥D**. A floating popup shows its meaning next to the pointer. It understands word endings (*running → run*, *studies → study*), ignores surrounding punctuation and suggests close matches. You can change the shortcut in Settings.
 - **Services menu.** Right-click selected text › Services › **Look Up in Thenga**. This works without any permissions.
-- **Menu bar app.** Closing or minimising the window tucks Thenga into the menu bar and removes its Dock icon. Click the menu bar icon for a quick-search popover.
+- **Menu bar app.** Closing the window tucks Thenga into the menu bar and removes its Dock icon (minimise works as usual, into the Dock). Click the menu bar icon for a quick-search popover.
 - **Native design.** Liquid Glass on macOS 26+, smooth transitions, meanings that animate in one after another, and SF Symbol effects.
 - **Word details.** Meanings are grouped by part of speech; click a meaning to copy it. Also includes pronunciation, favourites, recent history, related phrases and idioms, and a word of the day.
 - **Light on resources.** No timers or polling. The global hotkey is event driven, views are released while hidden, and lookups use an indexed, read-only SQLite database. Idle CPU is effectively 0%.

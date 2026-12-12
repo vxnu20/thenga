@@ -53,7 +53,6 @@ final class AppModel {
 
     var hotKey: HotKeyPreset { didSet { defaults.set(hotKey.rawValue, forKey: "hotKey"); onHotKeyChange?() } }
     var hideDockWhenClosed: Bool { didSet { defaults.set(hideDockWhenClosed, forKey: "hideDock") } }
-    var minimizeToMenuBar: Bool { didSet { defaults.set(minimizeToMenuBar, forKey: "minimizeToMenuBar") } }
     var launchAtLogin: Bool {
         get { SMAppService.mainApp.status == .enabled }
         set {
@@ -71,7 +70,6 @@ final class AppModel {
         favourites = defaults.stringArray(forKey: "favourites") ?? []
         hotKey = HotKeyPreset(rawValue: defaults.string(forKey: "hotKey") ?? "") ?? .ctrlOptD
         hideDockWhenClosed = defaults.object(forKey: "hideDock") as? Bool ?? true
-        minimizeToMenuBar = defaults.object(forKey: "minimizeToMenuBar") as? Bool ?? true
     }
 
     // MARK: Search
