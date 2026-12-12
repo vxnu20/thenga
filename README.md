@@ -88,4 +88,4 @@ scripts/                 build_app.sh, build_db.sh
 
 The source code is released under the [MIT License](LICENSE).
 
-The dictionary data in `Resources/thenga.db` is derived from [Olam](https://olam.in) and is available under the [Open Database License (ODbL) v1.0](https://opendatacommons.org/licenses/odbl/1-0/). It is not covered by the MIT License.
+The dictionary data in `Resources/thenga.db` is derived from [Olam](https://olam.in) and is available under the [Open Database License (ODbL) v1.0](https://opendatacommons.org/licenses/odbl/1-0/). It is not covered by the MIT License (see [DATA_LICENSE](DATA_LICENSE)).
