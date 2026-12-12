@@ -43,6 +43,7 @@ git clone https://github.com/vxnu20/thenga.git
 cd thenga
 scripts/build_app.sh             # builds build/Thenga.app
 scripts/build_app.sh --install   # also installs to /Applications and registers the Service
+scripts/make_dmg.sh              # builds build/Thenga-<version>.dmg for distribution
 ```
 
 Command-line lookup, handy for testing:
@@ -76,7 +77,7 @@ Sources/Thenga/
   HotKey.swift           global hotkey (Carbon)
 Resources/               Info.plist, thenga.db
 Assets/                  app and menu bar icons
-scripts/                 build_app.sh, build_db.sh
+scripts/                 build_app.sh, build_db.sh, make_dmg.sh
 ```
 
 ## Notes
