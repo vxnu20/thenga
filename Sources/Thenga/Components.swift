@@ -20,6 +20,7 @@ extension View {
 }
 
 /// Wraps children onto multiple lines, like text.
+/// A child wider than the available width is offered that width, so long text wraps inside it.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
@@ -33,20 +34,28 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for row in arrange(bounds.width, subviews) {
             var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+            for (index, size) in zip(row.indices, row.sizes) {
                 subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
         }
     }
 
-    private struct Row { var indices: [Int] = []; var y: CGFloat = 0; var width: CGFloat = 0; var height: CGFloat = 0 }
+    private struct Row {
+        var indices: [Int] = []; var sizes: [CGSize] = []
+        var y: CGFloat = 0; var width: CGFloat = 0; var height: CGFloat = 0
+    }
+
+    private func size(of view: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let ideal = view.sizeThatFits(.unspecified)
+        guard maxWidth.isFinite, ideal.width > maxWidth else { return ideal }
+        return view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
 
     private func arrange(_ maxWidth: CGFloat, _ subviews: Subviews) -> [Row] {
         var rows: [Row] = [Row()]
         for (i, view) in subviews.enumerated() {
-            let size = view.sizeThatFits(.unspecified)
+            let size = size(of: view, maxWidth: maxWidth)
             if !rows[rows.count - 1].indices.isEmpty, rows[rows.count - 1].width + spacing + size.width > maxWidth {
                 let last = rows[rows.count - 1]
                 rows.append(Row(y: last.y + last.height + spacing))
@@ -55,6 +64,7 @@ struct FlowLayout: Layout {
             row.width += (row.indices.isEmpty ? 0 : spacing) + size.width
             row.height = max(row.height, size.height)
             row.indices.append(i)
+            row.sizes.append(size)
             rows[rows.count - 1] = row
         }
         return rows
@@ -67,19 +77,19 @@ struct MeaningChip: View {
     var compact = false
     var action: () -> Void
     @State private var hovering = false
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: compact ? 14 : 17, style: .continuous) }
 
     var body: some View {
         Button(action: action) {
             Text(text)
                 .font(.system(size: compact ? 14 : 16, weight: .medium))
                 .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
                 .padding(.horizontal, compact ? 10 : 13)
                 .padding(.vertical, compact ? 5 : 7)
-                .background(
-                    Capsule().fill(Color.thenga.opacity(hovering ? 0.22 : 0.11))
-                )
-                .overlay(Capsule().strokeBorder(Color.thenga.opacity(hovering ? 0.45 : 0.18)))
-                .scaleEffect(hovering ? 1.04 : 1)
+                .background(shape.fill(Color.thenga.opacity(hovering ? 0.22 : 0.11)))
+                .overlay(shape.strokeBorder(Color.thenga.opacity(hovering ? 0.45 : 0.18)))
+                .scaleEffect(hovering ? 1.03 : 1)
         }
         .buttonStyle(.plain)
         .onHover { h in withAnimation(.spring(duration: 0.25, bounce: 0.4)) { hovering = h } }
@@ -95,6 +105,8 @@ struct PosBadge: View {
             .font(.caption.weight(.semibold))
             .textCase(.uppercase)
             .foregroundStyle(Color.thenga)
+            .lineLimit(1)
+            .fixedSize() // never break a label mid-word; FlowLayout wraps whole badges instead
     }
 }
 

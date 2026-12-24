@@ -72,7 +72,10 @@ final class LookupPanelController {
 
     private func resize(to size: CGSize) {
         guard let panel, size.height > 0 else { return }
-        let frame = NSRect(x: anchorTop.x, y: anchorTop.y - size.height, width: size.width, height: size.height)
+        var frame = NSRect(x: anchorTop.x, y: anchorTop.y - size.height, width: size.width, height: size.height)
+        if let visible = (panel.screen ?? NSScreen.main)?.visibleFrame, frame.minY < visible.minY + 8 {
+            frame.origin.y = visible.minY + 8 // grew past the bottom edge: slide up rather than clip
+        }
         if panel.frame != frame { panel.setFrame(frame, display: true, animate: false) }
     }
 

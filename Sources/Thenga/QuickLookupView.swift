@@ -6,12 +6,36 @@ final class QuickLookupState {
     var text: String { didSet { if text != oldValue { resolve() } } }
     private(set) var result: LookupResult = .empty
     var needsPermission = false
+    private(set) var copied: String?
+    @ObservationIgnored private var copiedTask: Task<Void, Never>?
     var openInApp: (String) -> Void = { _ in }
     var close: () -> Void = {}
 
     init(text: String = "") {
         self.text = text
         resolve()
+    }
+
+    /// Copies a meaning and briefly confirms it inside the popup itself.
+    func copy(_ meaning: String) {
+        AppModel.shared.copy(meaning)
+        copiedTask?.cancel()
+        withAnimation(.spring(duration: 0.3)) { copied = meaning }
+        copiedTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.4))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { self.copied = nil }
+        }
+    }
+
+    /// Return key: open the word shown, or pick the first suggestion.
+    func submit() {
+        switch result {
+        case .entry(let e, _): openInApp(e.word)
+        case .suggestions(_, let words), .reverse(_, let words):
+            if let w = words.first { text = w.word }
+        case .empty: break
+        }
     }
 
     private func resolve() {
@@ -24,17 +48,36 @@ final class QuickLookupState {
 struct QuickLookupView: View {
     @Bindable var state: QuickLookupState
     var maxPerGroup = 8
+    /// Taller results scroll instead of growing past the screen.
+    var maxContentHeight: CGFloat = 440
     @FocusState private var fieldFocused: Bool
+    @State private var contentHeight: CGFloat = 120
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             searchBar
             Divider().opacity(0.5)
-            content
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView {
+                content
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { contentHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(contentHeight, maxContentHeight))
         }
         .frame(width: 380)
+        .overlay(alignment: .bottom) {
+            if let copied = state.copied {
+                Label("Copied “\(copied)”", systemImage: "checkmark.circle.fill")
+                    .font(.callout.weight(.medium))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(.thickMaterial, in: Capsule())
+                    .padding(.horizontal, 16).padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .onAppear { if state.text.isEmpty { fieldFocused = true } }
         .onExitCommand { state.close() }
     }
@@ -47,7 +90,7 @@ struct QuickLookupView: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 16, weight: .medium))
                 .focused($fieldFocused)
-                .onSubmit { if case .suggestions(_, let words) = state.result, let w = words.first { state.text = w.word } }
+                .onSubmit { state.submit() }
             if !state.text.isEmpty {
                 Button { state.text = ""; fieldFocused = true } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
@@ -73,7 +116,8 @@ struct QuickLookupView: View {
                 }
                 .font(.callout)
             case .entry(let entry, let from):
-                EntrySummary(entry: entry, matchedFrom: from, maxPerGroup: maxPerGroup) { state.openInApp(entry.word) }
+                EntrySummary(entry: entry, matchedFrom: from, maxPerGroup: maxPerGroup,
+                             copy: { state.copy($0) }, open: { state.openInApp(entry.word) })
                     .id(entry.id)
                     .transition(.blurReplace)
             case .reverse(let query, let matches):
@@ -91,6 +135,7 @@ private struct EntrySummary: View {
     let entry: WordEntry
     let matchedFrom: String?
     let maxPerGroup: Int
+    let copy: (String) -> Void
     let open: () -> Void
     @State private var speak = 0
 
@@ -118,7 +163,7 @@ private struct EntrySummary: View {
                     PosBadge(pos: group.pos)
                     FlowLayout(spacing: 6) {
                         ForEach(group.meanings.prefix(maxPerGroup), id: \.self) { m in
-                            MeaningChip(text: m, compact: true) { AppModel.shared.copy(m) }
+                            MeaningChip(text: m, compact: true) { copy(m) }
                         }
                         if group.meanings.count > maxPerGroup {
                             Text("+\(group.meanings.count - maxPerGroup)")
@@ -152,8 +197,10 @@ private struct WordList: View {
                 Button { pick(w.word) } label: {
                     HStack {
                         Text(w.word).font(.body.weight(.medium))
-                        Spacer()
-                        Text(w.preview).foregroundStyle(.secondary).lineLimit(1)
+                            .lineLimit(1).layoutPriority(1)
+                        Spacer(minLength: 12)
+                        Text(w.preview).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.tail)
                     }
                     .contentShape(.rect)
                     .padding(.vertical, 3)

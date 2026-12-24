@@ -28,6 +28,9 @@ struct SettingsView: View {
                 Toggle("Hide Dock icon when the window is closed", isOn: $model.hideDockWhenClosed)
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, v in model.launchAtLogin = v; launchAtLogin = model.launchAtLogin }
+                if let error = model.loginItemError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                }
             }
             Section {
                 LabeledContent("Dictionary", value: "\(ThengaDictionary.shared.wordCount.formatted()) words · Olam")

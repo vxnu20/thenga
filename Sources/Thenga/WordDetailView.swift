@@ -39,36 +39,40 @@ struct WordDetailView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 14) {
                 Text(entry.word)
                     .font(.system(size: 46, weight: .bold, design: .serif))
                     .textSelection(.enabled)
-                HStack(spacing: 12) {
-                    ForEach(entry.groups) { PosBadge(pos: $0.pos) }
-                    Text("·").foregroundStyle(.tertiary)
-                    Text("\(entry.meaningCount) meanings")
-                        .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 12)
+                HStack(spacing: 8) {
+                    headerButton("speaker.wave.2.fill", help: "Pronounce") {
+                        speakBounce += 1; model.speak(entry.word)
+                    }
+                    .symbolEffect(.variableColor.iterative, value: speakBounce)
+
+                    headerButton(model.isFavourite(entry.word) ? "star.fill" : "star",
+                                 help: "Favourite",
+                                 tint: model.isFavourite(entry.word) ? .yellow : nil) {
+                        starBounce += 1; model.toggleFavourite(entry.word)
+                    }
+                    .symbolEffect(.bounce, value: starBounce)
+                    .contentTransition(.symbolEffect(.replace))
+
+                    headerButton("doc.on.doc", help: "Copy all meanings") {
+                        model.copy(model.copyText(for: entry))
+                    }
                 }
+                .fixedSize()
             }
-            Spacer()
-            HStack(spacing: 8) {
-                headerButton("speaker.wave.2.fill", help: "Pronounce") {
-                    speakBounce += 1; model.speak(entry.word)
-                }
-                .symbolEffect(.variableColor.iterative, value: speakBounce)
-
-                headerButton(model.isFavourite(entry.word) ? "star.fill" : "star",
-                             help: "Favourite",
-                             tint: model.isFavourite(entry.word) ? .yellow : nil) {
-                    starBounce += 1; model.toggleFavourite(entry.word)
-                }
-                .symbolEffect(.bounce, value: starBounce)
-                .contentTransition(.symbolEffect(.replace))
-
-                headerButton("doc.on.doc", help: "Copy all meanings") {
-                    model.copy(model.copyText(for: entry))
-                }
+            // Parts of speech wrap onto new lines as whole badges when space is tight.
+            FlowLayout(spacing: 14) {
+                ForEach(entry.groups) { PosBadge(pos: $0.pos) }
+                Text("\(entry.meaningCount) meanings")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).fixedSize()
             }
         }
         .appearStaggered(0)

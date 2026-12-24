@@ -46,6 +46,7 @@ final class AppModel {
     var selectedWord: String? { didSet { loadSelection() } }
     private(set) var entry: WordEntry?
     var toast: String?
+    var loginItemError: String?
 
     // Persistence
     private(set) var history: [String]
@@ -57,7 +58,8 @@ final class AppModel {
         get { SMAppService.mainApp.status == .enabled }
         set {
             do { newValue ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
-            catch { showToast("Couldn’t change login item: \(error.localizedDescription)") }
+            catch { loginItemError = "Couldn’t change this: \(error.localizedDescription)" ; return }
+            loginItemError = nil
         }
     }
 

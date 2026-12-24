@@ -78,7 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         if let word { model.query = ""; model.open(word) }
 
-        let wasHidden = !window.isVisible
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        let wasHidden = !window.isVisible && !window.isMiniaturized
         if wasHidden { window.alphaValue = 0 }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
